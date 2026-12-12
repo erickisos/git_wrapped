@@ -1,0 +1,61 @@
+[project]
+name = "git-wrapped"
+version = "0.1.0"
+description = "A Spotify-like wrapped generator for Git providers"
+readme = "README.md"
+requires-python = ">=3.13"
+license = "GPL-3.0"
+dependencies = [
+    "click>=8.5.1",
+    "pillow>=12,<13",
+    "pydantic>=2.12,<3",
+]
+
+[project.scripts]
+git-wrapped = "git_wrapped.__main__:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "ty>=1.3.0",
+]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/git_wrapped"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/git_wrapped"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 79
+indent-width = 4
+target-version = "py313"
+extend-exclude = ["reference.py"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F"]
+ignore = []
+fixable = ["ALL"]
+unfixable = []
+dummy-variable-rgx = "^(_+|(_+[a-zA-Z0-9_]*[a-zA-Z0-9]+?))$"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+docstring-code-format = false
+docstring-code-line-length = "dynamic"
+
+[[tool.uv.index]]
+url = "https://pypi.netflix.net/simple"
+
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true
