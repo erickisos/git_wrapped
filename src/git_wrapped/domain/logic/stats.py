@@ -1,7 +1,7 @@
+from builtins import frozendict  # type: ignore[attr-defined]
 from collections import defaultdict
 from collections.abc import Mapping
 from datetime import date, timedelta
-from ..models.immutable import freeze_mapping
 from ..models.profile import (
     ContributionStreak,
     Month,
@@ -17,7 +17,7 @@ def get_daily_contributions(
     for profile in statistics:
         for contribution in profile.daily_contributions:
             totals[contribution.date] += contribution.count
-    return freeze_mapping(totals)
+    return frozendict(totals)
 
 
 def get_language_usage(
@@ -28,7 +28,7 @@ def get_language_usage(
         for language, count in profile.language_usage.items():
             totals[language] += count
     ordered = sorted(totals.items(), key=lambda item: (-item[1], item[0]))
-    return freeze_mapping(dict(ordered))
+    return frozendict(ordered)
 
 
 def get_total_contributions(

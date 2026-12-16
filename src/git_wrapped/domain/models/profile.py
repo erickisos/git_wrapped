@@ -1,11 +1,10 @@
+from builtins import frozendict  # type: ignore[attr-defined]
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date
 from enum import IntEnum, StrEnum
 
-from .immutable import freeze_mapping
-
-_EMPTY_LANGUAGE_USAGE: Mapping[str, int] = freeze_mapping({})
+_EMPTY_LANGUAGE_USAGE: Mapping[str, int] = frozendict({})
 
 
 class ProfileOrigin(StrEnum):
@@ -64,7 +63,7 @@ class ProfileStatistics:
             self, "daily_contributions", tuple(self.daily_contributions)
         )
         object.__setattr__(
-            self, "language_usage", freeze_mapping(self.language_usage)
+            self, "language_usage", frozendict(self.language_usage)
         )
 
     @property
