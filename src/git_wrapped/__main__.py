@@ -1,10 +1,12 @@
 import logging
 from datetime import date
+from pathlib import Path
 
 import click
 
 from .adapters.output.cli_renderer import CliRenderer
 from .adapters.output.github_cli_provider import GithubCliProvider
+from .adapters.output.png_renderer import PngRenderer
 from .domain.ports.output import ForFetchingGitStats, ForRenderingWrappedStats
 from .domain.services.wrapped_service import WrappedService
 
@@ -72,8 +74,9 @@ def initialize_providers(
 
 def initialize_renderers(
     year: int,
+    output_dir: Path,
 ) -> tuple[ForRenderingWrappedStats, ...]:
-    return (CliRenderer(year),)
+    return (CliRenderer(year), PngRenderer(year, output_dir))
 
 
 @click.command
@@ -86,10 +89,17 @@ def initialize_renderers(
     help="USERNAME or USERNAME@HOST. May be supplied more than once.",
 )
 @click.option("-y", "--year", type=int)
+@click.option(
+    "--output-dir",
+    type=click.Path(path_type=Path, file_okay=False),
+    default=Path("git-wrapped-output"),
+    show_default=True,
+)
 @click.option("-v", "--verbose", count=True)
 def main(
     github_profiles: tuple[str, ...],
     year: int | None,
+    output_dir: Path,
     verbose: int,
 ) -> None:
     selected_year = year if year is not None else date.today().year
@@ -98,13 +108,13 @@ def main(
 
     service = WrappedService(
         initialize_providers(github_profiles),
-        initialize_renderers(selected_year),
+        initialize_renderers(selected_year, output_dir),
     )
     profile, output_paths = service.its_a_wrap(selected_year)
 
     logger.info("Generated Wrapped from %s profiles", len(profile.statistics))
     for output_path in output_paths:
-        logger.info("Created %s", output_path)
+        click.echo(f"Created {output_path}")
 
 
 if __name__ == "__main__":
