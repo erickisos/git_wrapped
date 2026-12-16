@@ -183,7 +183,9 @@ def map_github_graphql_profile(
 
     username = user.get("login")
     avatar = user.get("avatarUrl")
-    if not isinstance(username, str) or not isinstance(avatar, str):
+    if not isinstance(username, str) or not (
+        avatar is None or isinstance(avatar, str)
+    ):
         raise GithubGraphqlMappingError("Invalid profile identity")
 
     return ProfileStatistics(
