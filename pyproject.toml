@@ -8,7 +8,6 @@ license = "GPL-3.0"
 dependencies = [
     "click>=8.5.1",
     "pillow>=12,<13",
-    "pydantic>=2.12,<3",
 ]
 
 [project.scripts]

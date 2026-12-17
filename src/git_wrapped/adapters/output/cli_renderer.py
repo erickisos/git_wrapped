@@ -51,10 +51,7 @@ class CliRenderer(ForRenderingWrappedStats):
     def _format_streak(profile: WrappedProfile) -> str:
         if profile.longest_streak is None:
             return "N/A"
-        days = (
-            profile.longest_streak.end_date - profile.longest_streak.start_date
-        ).days + 1
-        return f"{days} days"
+        return f"{profile.longest_streak.days} days"
 
     @staticmethod
     def _row(label: str, value: str) -> None:

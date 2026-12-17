@@ -12,7 +12,6 @@ class PngTheme:
     text: Color
     muted_text: Color
     accent: Color
-    accent_alt: Color
     border: Color
     streak_colors: tuple[Color, Color, Color, Color, Color, Color]
     calendar_colors: tuple[Color, Color, Color, Color, Color, Color]
@@ -26,7 +25,6 @@ EVERGREEN = PngTheme(
     text=(241, 249, 245),
     muted_text=(151, 181, 168),
     accent=(80, 214, 145),
-    accent_alt=(245, 190, 74),
     border=(38, 78, 64),
     streak_colors=(
         (35, 61, 52),
