@@ -7,7 +7,7 @@ requires-python = ">=3.15"
 license = "GPL-3.0"
 dependencies = [
     "click>=8.5.1",
-    "pillow>=12,<13",
+    "pillow>=13.0.0,<14",
 ]
 
 [project.scripts]
