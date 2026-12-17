@@ -10,7 +10,6 @@ from git_wrapped.domain.logic.stats import (
     get_language_usage,
     get_longest_streak,
     get_monthly_contributions,
-    get_total_contributions,
     get_weekday_contributions,
 )
 from git_wrapped.domain.models.profile import (
@@ -80,24 +79,6 @@ def test_get_language_usage_aggregates_and_orders_profiles():
         ("TypeScript", 4),
         ("Java", 1),
     ]
-
-
-@pytest.mark.parametrize(
-    ("statistics", "expected"),
-    (
-        ((), 0),
-        ((profile((date(2025, 1, 1), 3)),), 3),
-        (
-            (
-                profile((date(2025, 1, 1), 3)),
-                profile((date(2025, 1, 1), 2), (date(2025, 1, 2), 4)),
-            ),
-            9,
-        ),
-    ),
-)
-def test_get_total_contributions(statistics, expected):
-    assert get_total_contributions(statistics) == expected
 
 
 @pytest.mark.parametrize(

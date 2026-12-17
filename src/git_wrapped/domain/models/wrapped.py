@@ -10,7 +10,6 @@ from ..logic.stats import (
     get_language_usage,
     get_longest_streak,
     get_monthly_contributions,
-    get_total_contributions,
     get_weekday_contributions,
 )
 from .profile import (
@@ -26,7 +25,6 @@ class WrappedProfile:
     statistics: tuple[ProfileStatistics, ...]
     contributions: int = field(init=False)
     daily_contributions: Mapping[date, int] = field(init=False)
-    weekday_contributions: tuple[int, ...] = field(init=False)
     monthly_contributions: tuple[int, ...] = field(init=False)
     language_usage: Mapping[str, int] = field(init=False)
     longest_streak: ContributionStreak | None = field(init=False)
@@ -42,12 +40,9 @@ class WrappedProfile:
 
         object.__setattr__(self, "statistics", statistics)
         object.__setattr__(
-            self, "contributions", get_total_contributions(statistics)
+            self, "contributions", sum(daily_contributions.values())
         )
         object.__setattr__(self, "daily_contributions", daily_contributions)
-        object.__setattr__(
-            self, "weekday_contributions", weekday_contributions
-        )
         object.__setattr__(
             self, "monthly_contributions", monthly_contributions
         )

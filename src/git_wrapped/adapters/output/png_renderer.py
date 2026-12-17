@@ -371,12 +371,11 @@ class PngRenderer(ForRenderingWrappedStats):
     ) -> None:
         self._card(draw, (638, 352, 1036, 782))
         self._label(draw, (670, 388), "LONGEST STREAK")
-        days = 0
-        if profile.longest_streak is not None:
-            days = (
-                profile.longest_streak.end_date
-                - profile.longest_streak.start_date
-            ).days + 1
+        days = (
+            profile.longest_streak.days
+            if profile.longest_streak is not None
+            else 0
+        )
         value = f"{days} DAYS" if days else "N/A"
         draw.text(
             (670, 442), value, font=self._font(68, True), fill=self._theme.text

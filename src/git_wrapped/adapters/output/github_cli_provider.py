@@ -2,14 +2,14 @@ import logging
 import subprocess
 from collections.abc import Callable
 from dataclasses import replace
+from itertools import batched
 from urllib.parse import urlparse
 
 from ...domain.models.profile import ProfileOrigin, ProfileStatistics
 from ...domain.ports.output import ForFetchingGitStats
 from .github_graphql_mapper import (
     GithubGraphqlMappingError,
-    GithubGraphqlResponse,
-    get_commit_repository_ids,
+    map_commit_counts_by_repository,
     map_commit_language_usage,
     map_github_graphql_profile,
 )
@@ -113,15 +113,13 @@ class GithubCliProvider(ForFetchingGitStats):
         try:
             raw_json = self.__run_gh(command)
             profile = map_github_graphql_profile(
-                GithubGraphqlResponse(
-                    base_url=self.__base_url,
-                    origin=(
-                        ProfileOrigin.GITHUB
-                        if self.__hostname == "github.com"
-                        else ProfileOrigin.GITHUB_ENTERPRISE
-                    ),
-                    raw_json=raw_json,
-                )
+                raw_json,
+                base_url=self.__base_url,
+                origin=(
+                    ProfileOrigin.GITHUB
+                    if self.__hostname == "github.com"
+                    else ProfileOrigin.GITHUB_ENTERPRISE
+                ),
             )
         except (
             OSError,
@@ -155,12 +153,12 @@ class GithubCliProvider(ForFetchingGitStats):
                     "per_page=100",
                 )
             )
-            repository_ids = get_commit_repository_ids(commit_search_json)
-            if not repository_ids:
+            commit_counts = map_commit_counts_by_repository(commit_search_json)
+            if not commit_counts:
                 return profile
 
             repository_languages_json = []
-            for offset in range(0, len(repository_ids), 100):
+            for repository_ids in batched(commit_counts, 100):
                 language_command = [
                     "gh",
                     "api",
@@ -170,7 +168,7 @@ class GithubCliProvider(ForFetchingGitStats):
                     "-f",
                     f"query={_LANGUAGE_QUERY}",
                 ]
-                for repository_id in repository_ids[offset : offset + 100]:
+                for repository_id in repository_ids:
                     language_command.extend(("-F", f"ids[]={repository_id}"))
                 repository_languages_json.append(
                     self.__run_gh(tuple(language_command))
@@ -178,7 +176,7 @@ class GithubCliProvider(ForFetchingGitStats):
             return replace(
                 profile,
                 language_usage=map_commit_language_usage(
-                    commit_search_json,
+                    commit_counts,
                     tuple(repository_languages_json),
                 ),
             )

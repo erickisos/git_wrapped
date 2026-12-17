@@ -1,9 +1,8 @@
 import json
+from builtins import frozendict  # type: ignore[attr-defined]
 from collections import defaultdict
 from collections.abc import Mapping
-from dataclasses import dataclass
 from datetime import date
-from types import MappingProxyType
 from typing import Any
 
 from ...domain.models.profile import (
@@ -15,13 +14,6 @@ from ...domain.models.profile import (
 
 class GithubGraphqlMappingError(ValueError):
     """The GraphQL response cannot be mapped to profile statistics."""
-
-
-@dataclass(frozen=True, slots=True)
-class GithubGraphqlResponse:
-    base_url: str
-    origin: ProfileOrigin
-    raw_json: str
 
 
 def _mapping(value: Any, name: str) -> dict[str, Any]:
@@ -36,7 +28,7 @@ def _sequence(value: Any, name: str) -> list[Any]:
     return value
 
 
-def get_commit_repository_ids(raw_json: str) -> tuple[str, ...]:
+def map_commit_counts_by_repository(raw_json: str) -> Mapping[str, int]:
     try:
         payload = json.loads(raw_json)
     except json.JSONDecodeError as error:
@@ -44,43 +36,8 @@ def get_commit_repository_ids(raw_json: str) -> tuple[str, ...]:
             "Invalid commit search JSON"
         ) from error
 
-    pages = payload if isinstance(payload, list) else [payload]
-    repository_ids = []
-    for page in pages:
-        page_data = _mapping(page, "commit search page")
-        for item in _sequence(page_data.get("items"), "commit search items"):
-            repository = _mapping(
-                _mapping(item, "commit search item").get("repository"),
-                "commit repository",
-            )
-            repository_id = repository.get("node_id")
-            if (
-                isinstance(repository_id, str)
-                and repository_id not in repository_ids
-            ):
-                repository_ids.append(repository_id)
-    return tuple(repository_ids)
-
-
-def map_commit_language_usage(
-    commit_search_json: str,
-    repository_languages_json: tuple[str, ...],
-) -> Mapping[str, int]:
-    try:
-        search_payload = json.loads(commit_search_json)
-        language_payloads = tuple(
-            _mapping(json.loads(raw_json), "repository languages")
-            for raw_json in repository_languages_json
-        )
-    except json.JSONDecodeError as error:
-        raise GithubGraphqlMappingError("Invalid language JSON") from error
-
     commits_by_repository: defaultdict[str, int] = defaultdict(int)
-    pages = (
-        search_payload
-        if isinstance(search_payload, list)
-        else [search_payload]
-    )
+    pages = payload if isinstance(payload, list) else [payload]
     for page in pages:
         page_data = _mapping(page, "commit search page")
         for item in _sequence(page_data.get("items"), "commit search items"):
@@ -91,6 +48,20 @@ def map_commit_language_usage(
             repository_id = repository.get("node_id")
             if isinstance(repository_id, str):
                 commits_by_repository[repository_id] += 1
+    return frozendict(commits_by_repository)
+
+
+def map_commit_language_usage(
+    commit_counts: Mapping[str, int],
+    repository_languages_json: tuple[str, ...],
+) -> Mapping[str, int]:
+    try:
+        language_payloads = tuple(
+            _mapping(json.loads(raw_json), "repository languages")
+            for raw_json in repository_languages_json
+        )
+    except json.JSONDecodeError as error:
+        raise GithubGraphqlMappingError("Invalid language JSON") from error
 
     languages: defaultdict[str, int] = defaultdict(int)
     for language_payload in language_payloads:
@@ -107,17 +78,20 @@ def map_commit_language_usage(
                 "name"
             )
             if isinstance(language, str):
-                languages[language] += commits_by_repository[repository_id]
+                languages[language] += commit_counts.get(repository_id, 0)
 
     ordered = sorted(languages.items(), key=lambda item: (-item[1], item[0]))
-    return MappingProxyType(dict(ordered))
+    return frozendict(ordered)
 
 
 def map_github_graphql_profile(
-    response: GithubGraphqlResponse,
+    raw_json: str,
+    *,
+    base_url: str,
+    origin: ProfileOrigin,
 ) -> ProfileStatistics:
     try:
-        payload = _mapping(json.loads(response.raw_json), "response")
+        payload = _mapping(json.loads(raw_json), "response")
     except json.JSONDecodeError as error:
         raise GithubGraphqlMappingError("Invalid GraphQL JSON") from error
 
@@ -191,10 +165,10 @@ def map_github_graphql_profile(
     return ProfileStatistics(
         avatar=avatar,
         username=username,
-        base_url=response.base_url,
-        origin=response.origin,
+        base_url=base_url,
+        origin=origin,
         daily_contributions=tuple(
             sorted(contributions, key=lambda contribution: contribution.date)
         ),
-        language_usage=dict(languages),
+        language_usage=languages,
     )

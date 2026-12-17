@@ -48,6 +48,10 @@ class ContributionStreak:
     start_date: date
     end_date: date
 
+    @property
+    def days(self) -> int:
+        return (self.end_date - self.start_date).days + 1
+
 
 @dataclass(frozen=True, slots=True)
 class ProfileStatistics:
@@ -65,7 +69,3 @@ class ProfileStatistics:
         object.__setattr__(
             self, "language_usage", frozendict(self.language_usage)
         )
-
-    @property
-    def total_contributions(self) -> int:
-        return sum(day.count for day in self.daily_contributions)

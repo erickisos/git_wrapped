@@ -2,6 +2,7 @@ from builtins import frozendict  # type: ignore[attr-defined]
 from collections import defaultdict
 from collections.abc import Mapping
 from datetime import date, timedelta
+
 from ..models.profile import (
     ContributionStreak,
     Month,
@@ -29,12 +30,6 @@ def get_language_usage(
             totals[language] += count
     ordered = sorted(totals.items(), key=lambda item: (-item[1], item[0]))
     return frozendict(ordered)
-
-
-def get_total_contributions(
-    statistics: tuple[ProfileStatistics, ...],
-) -> int:
-    return sum(profile.total_contributions for profile in statistics)
 
 
 def get_longest_streak(
